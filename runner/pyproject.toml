@@ -1,0 +1,12 @@
+[project]
+name = "lakehouse-compare"
+version = "0.1.0"
+description = "Compare Iceberg, Delta Lake, and DuckLake as Hive Metastore replacements"
+requires-python = ">=3.12"
+dependencies = [
+    "duckdb>=1.4.0",
+    "psycopg2-binary>=2.9.10",
+    "pytest>=8.3.5",
+    "requests>=2.32.3",
+    "trino>=0.334.0",
+]
