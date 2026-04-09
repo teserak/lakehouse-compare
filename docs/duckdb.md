@@ -1,24 +1,82 @@
-# Trino DuckDB Connector Notes
+# DuckDB Integration Notes
 
-This document tracks the Trino-side behavior when querying DuckDB-backed tables in a distributed cluster.
+This document covers DuckDB's cross-read capabilities with Iceberg and Delta Lake tables.
 
-## Context
+---
 
-In this project, Trino accesses DuckLake-seeded parquet files through the `duckdb` connector and the table function:
+## DuckDB → Delta Lake (direct S3 read)
 
-- `duckdb.system.query(...)`
+**Status: PASS ✅**
 
-Data plane used by this check:
+DuckDB reads Delta Lake tables from MinIO using the `delta` extension with `CREATE SECRET`
+for S3 authentication. The `s3://` URI scheme is used.
 
-- parquet files stored in `MinIO` (`S3-compatible`)
-- metadata seeded in DuckLake (`PostgreSQL + S3`), then validated from Trino by querying those S3 parquet files
+```sql
+CREATE SECRET delta_s3 (
+    TYPE S3,
+    KEY_ID 'admin',
+    SECRET 'password',
+    ENDPOINT 'minio:9000',
+    URL_STYLE 'path',
+    USE_SSL false,
+    REGION 'us-east-1'
+);
+SELECT count(*) FROM delta_scan('s3://warehouse/delta/orders');
+```
 
-Cluster shape:
+---
 
-- 1 Trino coordinator
-- 2 Trino workers
+## DuckDB → Iceberg (direct S3 read via Nessie metadata)
 
-## Verified Outcome (2026-03-29)
+**Status: PASS ✅**
+
+DuckDB reads Iceberg tables seeded by Spark using `iceberg_scan` with the metadata
+file path resolved from Nessie API v2.
+
+### Key configuration requirement
+
+Spark must use **`S3FileIO`** (not the default `HadoopFileIO`) when writing Iceberg
+tables. `S3FileIO` writes all internal Iceberg paths (table location, manifest lists,
+data files) with the **`s3://`** scheme, which DuckDB natively supports.
+
+The default `HadoopFileIO` uses `s3a://` paths (Hadoop filesystem convention) which
+DuckDB cannot resolve — it maps `s3a://` to plain HTTP, causing 404 errors.
+
+### Spark configuration
+
+```python
+# S3FileIO — writes s3:// paths instead of s3a://
+.config("spark.sql.catalog.lake.io-impl", "org.apache.iceberg.aws.s3.S3FileIO")
+.config("spark.sql.catalog.lake.s3.endpoint", "http://minio:9000")
+.config("spark.sql.catalog.lake.s3.access-key-id", "admin")
+.config("spark.sql.catalog.lake.s3.secret-access-key", "password")
+.config("spark.sql.catalog.lake.s3.path-style-access", "true")
+.config("spark.sql.catalog.lake.client.region", "us-east-1")
+.config("spark.sql.catalog.lake.warehouse", "s3://warehouse/iceberg")
+```
+
+Requires `iceberg-aws-bundle` in Spark packages.
+
+### DuckDB read pattern
+
+```python
+# Resolve metadata path from Nessie API v2
+resp = requests.get(f"{nessie_uri}/trees/main/contents/bench.orders")
+metadata_file = resp.json()["content"]["metadataLocation"]
+
+# Read via iceberg_scan (no allow_moved_paths!)
+con.execute(f"SELECT count(*) FROM iceberg_scan('{metadata_file}')")
+```
+
+> **Note:** Do NOT use `allow_moved_paths = true` with absolute `s3://` paths — it
+> causes DuckDB to resolve manifest paths relative to the metadata file, breaking
+> the absolute paths.
+
+---
+
+## DuckDB via Trino connector (DuckLake stack)
+
+**Status: PARTIAL — topology PASS, distributed aggregate XFAIL**
 
 | Scenario | Result |
 |---|---|
@@ -26,12 +84,13 @@ Cluster shape:
 | Trino distributed aggregate on DuckDB catalog | XFAIL |
 | Trino row count on DuckDB catalog | PASS |
 
-## Root Cause
+### Root cause
 
-The Trino DuckDB pass-through aggregate is executed on a single worker in this setup, so distributed execution proof (`>=2` workers) fails.
+The Trino DuckDB pass-through aggregate is executed on a single worker (the connector does not
+distribute aggregation across workers), so the `>= 2 workers` assertion fails.
 
-## Practical Implication
+### Practical implication
 
-- This path can validate read access to S3 parquet data.
-- Do not treat this connector path as a distributed Trino lakehouse solution.
-- For distributed Trino with object storage, use formats/connectors designed for split distribution (Iceberg/Delta).
+- This path validates read access to S3 parquet data from Trino.
+- Do not expect distributed aggregation through the DuckDB connector.
+- For multi-worker distributed Trino queries, use Iceberg or Delta Lake connectors.

@@ -40,6 +40,14 @@ services:
         condition: service_completed_successfully
     environment:
       NESSIE_VERSION_STORE_TYPE: IN_MEMORY
+      # Iceberg REST catalog configuration — enables /iceberg endpoint for DuckDB ATTACH
+      NESSIE_CATALOG_DEFAULT_WAREHOUSE: warehouse
+      NESSIE_CATALOG_WAREHOUSES_WAREHOUSE_LOCATION: s3://warehouse/iceberg
+      NESSIE_CATALOG_SERVICE_S3_DEFAULT_OPTIONS_ENDPOINT: http://minio:9000/
+      NESSIE_CATALOG_SERVICE_S3_DEFAULT_OPTIONS_PATH_STYLE_ACCESS: "true"
+      NESSIE_CATALOG_SERVICE_S3_DEFAULT_OPTIONS_REGION: us-east-1
+      NESSIE_CATALOG_SERVICE_S3_DEFAULT_OPTIONS_ACCESS_KEY_ID: admin
+      NESSIE_CATALOG_SERVICE_S3_DEFAULT_OPTIONS_SECRET_ACCESS_KEY: password
     healthcheck:
       test: ["CMD", "curl", "-sf", "http://localhost:19120/api/v2/config"]
       interval: 10s

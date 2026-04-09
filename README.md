@@ -89,12 +89,12 @@ Raw JSON reports are written under `reports/<stack>/`.
 
 ## Latest Verified Results
 
-Latest full run: `2026-03-29` via `make verify-all`.
+Latest full run: `2026-04-09` via `make verify-all`.
 
 Overall:
 
-- `pass`: 14
-- `xfail`: 3
+- `pass`: 16
+- `xfail`: 1
 - `not_applicable`: 1
 - `fail`: 0
 
@@ -107,12 +107,12 @@ Overall:
 | Iceberg + Nessie | Trino | row count 1M | PASS |
 | Iceberg + Nessie | Spark | read-back | PASS |
 | Iceberg + Nessie | Catalog | Nessie API + `main` ref | PASS |
-| Iceberg + Nessie | DuckDB | direct read | XFAIL |
+| Iceberg + Nessie | DuckDB | direct read | **PASS** |
 | Delta + HMS | Trino | topology (1+2) | PASS |
 | Delta + HMS | Trino | distributed aggregate | PASS |
 | Delta + HMS | Trino | row count 1M | PASS |
 | Delta + HMS | Spark | read-back | PASS |
-| Delta + HMS | DuckDB | direct read | XFAIL |
+| Delta + HMS | DuckDB | direct read | **PASS** |
 | DuckLake + PostgreSQL | DuckDB | row count 1M | PASS |
 | DuckLake + PostgreSQL | DuckDB | schema | PASS |
 | DuckLake + PostgreSQL | DuckDB | aggregate over S3 | PASS |

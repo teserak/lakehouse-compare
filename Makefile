@@ -9,7 +9,7 @@ COMPOSE_DUCKDB=docker compose -p lake-duckdb -f docker-compose.duckdb.yml
 COMPOSE_ICEBERG=docker compose -p lake-iceberg -f docker-compose.iceberg.yml
 COMPOSE_DELTA=docker compose -p lake-delta -f docker-compose.delta.yml
 
-ICEBERG_SPARK_PACKAGES=org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.10.1,org.projectnessie.nessie-integrations:nessie-spark-extensions-3.5_2.12:0.104.5,org.apache.hadoop:hadoop-aws:3.3.4,com.amazonaws:aws-java-sdk-bundle:1.12.262
+ICEBERG_SPARK_PACKAGES=org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.10.1,org.projectnessie.nessie-integrations:nessie-spark-extensions-3.5_2.12:0.104.5,org.apache.hadoop:hadoop-aws:3.3.4,com.amazonaws:aws-java-sdk-bundle:1.12.262,org.apache.iceberg:iceberg-aws-bundle:1.10.1
 DELTA_SPARK_PACKAGES=io.delta:delta-spark_2.12:3.3.2,org.apache.hadoop:hadoop-aws:3.3.4,com.amazonaws:aws-java-sdk-bundle:1.12.262
 
 help:
